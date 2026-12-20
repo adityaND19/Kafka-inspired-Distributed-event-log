@@ -1,0 +1,61 @@
+{
+  "by_payload_size": [
+    {
+      "size": 256,
+      "produce_rec_sec": 792.1,
+      "produce_mb_sec": 0.19,
+      "fetch_rec_sec": 169048.0,
+      "fetch_mb_sec": 41.27
+    },
+    {
+      "size": 1024,
+      "produce_rec_sec": 875.3,
+      "produce_mb_sec": 0.85,
+      "fetch_rec_sec": 276422.6,
+      "fetch_mb_sec": 269.94
+    },
+    {
+      "size": 4096,
+      "produce_rec_sec": 759.9,
+      "produce_mb_sec": 2.97,
+      "fetch_rec_sec": 169372.6,
+      "fetch_mb_sec": 661.61
+    }
+  ],
+  "by_partition_count": [
+    {
+      "partitions": 1,
+      "produce_rec_sec": 988.5,
+      "produce_mb_sec": 0.97,
+      "fetch_rec_sec": 182625.5,
+      "fetch_mb_sec": 178.35
+    },
+    {
+      "partitions": 3,
+      "produce_rec_sec": 819.3,
+      "produce_mb_sec": 0.8,
+      "fetch_rec_sec": 98094.8,
+      "fetch_mb_sec": 95.8
+    },
+    {
+      "partitions": 6,
+      "produce_rec_sec": 689.8,
+      "produce_mb_sec": 0.67,
+      "fetch_rec_sec": 123371.6,
+      "fetch_mb_sec": 120.48
+    }
+  ],
+  "recovery": {
+    "mean_failover_ms": 2092.4,
+    "failover_trials_ms": [
+      2170.4,
+      2014.3
+    ],
+    "mean_rebalance_ms": 0.9,
+    "rebalance_trials_ms": [
+      1.0,
+      0.8,
+      1.1
+    ]
+  }
+}

@@ -1,0 +1,17 @@
+/.venv/
+__pycache__/
+*.py[cod]
+
+/bin/
+/data/
+/logs/
+/.cluster_state.json
+
+/docs/Final_Report.aux
+/docs/Final_Report.log
+/docs/Final_Report.out
+/docs/Final_Report.toc
+/docs/Final_Report.pdf
+
+/Team_3_Project_28_Submission/
+/Team_3_Project_28_Submission.zip

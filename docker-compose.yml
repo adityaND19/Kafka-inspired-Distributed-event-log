@@ -1,0 +1,59 @@
+version: '3.8'
+
+services:
+  coordinator:
+    build: .
+    container_name: coordinator
+    command: ["coordinator", "-port=8000", "-lease-ms=2000"]
+    ports:
+      - "8000:8000"
+    networks:
+      - kafka-net
+
+  broker-1:
+    build: .
+    container_name: broker-1
+    command: ["broker", "-id=broker-1", "-host=broker-1", "-port=9091", "-data-dir=/data", "-coordinator=coordinator:8000"]
+    ports:
+      - "9091:9091"
+    volumes:
+      - broker1-data:/data
+    depends_on:
+      - coordinator
+    networks:
+      - kafka-net
+
+  broker-2:
+    build: .
+    container_name: broker-2
+    command: ["broker", "-id=broker-2", "-host=broker-2", "-port=9092", "-data-dir=/data", "-coordinator=coordinator:8000"]
+    ports:
+      - "9092:9092"
+    volumes:
+      - broker2-data:/data
+    depends_on:
+      - coordinator
+    networks:
+      - kafka-net
+
+  broker-3:
+    build: .
+    container_name: broker-3
+    command: ["broker", "-id=broker-3", "-host=broker-3", "-port=9093", "-data-dir=/data", "-coordinator=coordinator:8000"]
+    ports:
+      - "9093:9093"
+    volumes:
+      - broker3-data:/data
+    depends_on:
+      - coordinator
+    networks:
+      - kafka-net
+
+volumes:
+  broker1-data:
+  broker2-data:
+  broker3-data:
+
+networks:
+  kafka-net:
+    driver: bridge

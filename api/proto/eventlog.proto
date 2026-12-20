@@ -1,0 +1,269 @@
+syntax = "proto3";
+
+package eventlog;
+
+option go_package = "github.com/vipin-yadav/kafka-lite/pkg/proto/eventlog;eventlogpb";
+
+enum ErrorCode {
+    OK = 0;
+    NOT_LEADER = 1;
+    FENCED_LEADER_EPOCH = 2;
+    UNKNOWN_TOPIC_OR_PARTITION = 3;
+    OFFSET_OUT_OF_BOUNDS = 4;
+    REPLICATION_LAG = 5;
+    LEASE_EXPIRED = 6;
+    CONSUMER_REBALANCE_IN_PROGRESS = 7;
+    INTERNAL_ERROR = 8;
+}
+
+message Record {
+    bytes key = 1;
+    bytes value = 2;
+    int64 timestamp = 3;
+}
+
+message RecordWithOffset {
+    int64 offset = 1;
+    bytes key = 2;
+    bytes value = 3;
+    int64 timestamp = 4;
+}
+
+// -------------------------------------------------------------
+// Broker Produce & Fetch
+// -------------------------------------------------------------
+
+message ProduceRequest {
+    string topic = 1;
+    int32 partition = 2;
+    int64 leader_epoch = 3;
+    repeated Record records = 4;
+}
+
+message ProduceResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+    int64 base_offset = 3;
+    int32 count = 4;
+    int64 current_epoch = 5;
+}
+
+message FetchRequest {
+    string topic = 1;
+    int32 partition = 2;
+    int64 fetch_offset = 3;
+    int32 max_bytes = 4;
+    int64 leader_epoch = 5;
+}
+
+message FetchResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+    int64 high_watermark = 3;
+    repeated RecordWithOffset records = 4;
+    int64 current_epoch = 5;
+}
+
+// -------------------------------------------------------------
+// Replication Protocol
+// -------------------------------------------------------------
+
+message SyncReplicaRequest {
+    string topic = 1;
+    int32 partition = 2;
+    string follower_id = 3;
+    int64 fetch_offset = 4;
+    int64 follower_epoch = 5;
+}
+
+message SyncReplicaResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+    int64 leader_epoch = 3;
+    int64 high_watermark = 4;
+    repeated RecordWithOffset records = 5;
+}
+
+message AckReplicaRequest {
+    string topic = 1;
+    int32 partition = 2;
+    string follower_id = 3;
+    int64 acked_offset = 4;
+    int64 follower_epoch = 5;
+}
+
+message AckReplicaResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+    int64 high_watermark = 3;
+    int64 leader_epoch = 4;
+}
+
+// -------------------------------------------------------------
+// Metadata & Ownership Service (Consensus)
+// -------------------------------------------------------------
+
+message BrokerEndpoint {
+    string broker_id = 1;
+    string host = 2;
+    int32 port = 3;
+}
+
+message PartitionMetadata {
+    int32 partition_id = 1;
+    string leader_id = 2;
+    int64 leader_epoch = 3;
+    repeated string replicas = 4;
+    repeated string isr = 5; // In-Sync Replicas
+}
+
+message TopicMetadata {
+    string topic = 1;
+    repeated PartitionMetadata partitions = 2;
+}
+
+message ClusterMetadataRequest {
+    repeated string topics = 1;
+}
+
+message ClusterMetadataResponse {
+    ErrorCode error_code = 1;
+    repeated BrokerEndpoint brokers = 2;
+    repeated TopicMetadata topics = 3;
+}
+
+message RegisterBrokerRequest {
+    BrokerEndpoint broker = 1;
+}
+
+message RegisterBrokerResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+}
+
+message BrokerHeartbeatRequest {
+    string broker_id = 1;
+}
+
+message BrokerHeartbeatResponse {
+    ErrorCode error_code = 1;
+}
+
+message AcquireLeaseRequest {
+    string broker_id = 1;
+    string topic = 2;
+    int32 partition = 3;
+    int64 proposed_epoch = 4;
+}
+
+message AcquireLeaseResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+    bool granted = 3;
+    int64 granted_epoch = 4;
+    int64 lease_duration_ms = 5;
+}
+
+message CreateTopicRequest {
+    string topic = 1;
+    int32 num_partitions = 2;
+    int32 replication_factor = 3;
+}
+
+message CreateTopicResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+}
+
+// -------------------------------------------------------------
+// Consumer Group Coordination
+// -------------------------------------------------------------
+
+message JoinGroupRequest {
+    string group_id = 1;
+    string member_id = 2;
+    repeated string topics = 3;
+}
+
+message PartitionAssignment {
+    string topic = 1;
+    repeated int32 partitions = 2;
+}
+
+message JoinGroupResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+    string member_id = 3;
+    int32 generation_id = 4;
+    repeated PartitionAssignment assignments = 5;
+}
+
+message HeartbeatGroupRequest {
+    string group_id = 1;
+    string member_id = 2;
+    int32 generation_id = 3;
+}
+
+message HeartbeatGroupResponse {
+    ErrorCode error_code = 1;
+    bool needs_rebalance = 2;
+}
+
+message LeaveGroupRequest {
+    string group_id = 1;
+    string member_id = 2;
+}
+
+message LeaveGroupResponse {
+    ErrorCode error_code = 1;
+}
+
+message CommitOffsetRequest {
+    string group_id = 1;
+    string topic = 2;
+    int32 partition = 3;
+    int64 offset = 4;
+    string member_id = 5;
+}
+
+message CommitOffsetResponse {
+    ErrorCode error_code = 1;
+    string error_message = 2;
+}
+
+message FetchOffsetRequest {
+    string group_id = 1;
+    string topic = 2;
+    int32 partition = 3;
+}
+
+message FetchOffsetResponse {
+    ErrorCode error_code = 1;
+    int64 committed_offset = 2; // -1 if no offset committed
+}
+
+// -------------------------------------------------------------
+// Service Definitions
+// -------------------------------------------------------------
+
+service BrokerService {
+    rpc Produce(ProduceRequest) returns (ProduceResponse);
+    rpc Fetch(FetchRequest) returns (FetchResponse);
+    rpc SyncReplica(SyncReplicaRequest) returns (SyncReplicaResponse);
+    rpc AckReplica(AckReplicaRequest) returns (AckReplicaResponse);
+}
+
+service OwnershipService {
+    rpc RegisterBroker(RegisterBrokerRequest) returns (RegisterBrokerResponse);
+    rpc BrokerHeartbeat(BrokerHeartbeatRequest) returns (BrokerHeartbeatResponse);
+    rpc GetClusterMetadata(ClusterMetadataRequest) returns (ClusterMetadataResponse);
+    rpc CreateTopic(CreateTopicRequest) returns (CreateTopicResponse);
+    rpc AcquireLease(AcquireLeaseRequest) returns (AcquireLeaseResponse);
+
+    // Consumer group coordination
+    rpc JoinGroup(JoinGroupRequest) returns (JoinGroupResponse);
+    rpc HeartbeatGroup(HeartbeatGroupRequest) returns (HeartbeatGroupResponse);
+    rpc LeaveGroup(LeaveGroupRequest) returns (LeaveGroupResponse);
+    rpc CommitOffset(CommitOffsetRequest) returns (CommitOffsetResponse);
+    rpc FetchOffset(FetchOffsetRequest) returns (FetchOffsetResponse);
+}
